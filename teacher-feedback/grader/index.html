@@ -302,9 +302,9 @@ function refreshSubtype(){
 }
 function onSubtypeChange(){
  const preserved={},picked=new Set([...document.querySelectorAll(".chip[aria-pressed='true']")].map(x=>x.dataset.id));
- for(const key of KEYS)preserved[key]={score:$("score-"+key)?.value||"",note:$("note-"+key)?.value||""};
+ for(const key of KEYS)preserved[key]={score:$("score-"+key)?.value||"",note:$("note-"+key)?.value||"",evidence:$("evidence-"+key)?.value||"",advice:$("advice-"+key)?.value||""};
  clearFactRecord();render();
- for(const key of KEYS){$("score-"+key).value=preserved[key].score;$("note-"+key).value=preserved[key].note;}
+ for(const key of KEYS){$("score-"+key).value=preserved[key].score;$("note-"+key).value=preserved[key].note;$("evidence-"+key).value=preserved[key].evidence;$("advice-"+key).value=preserved[key].advice;}
  for(const btn of document.querySelectorAll(".chip"))if(picked.has(btn.dataset.id))btn.setAttribute("aria-pressed","true");
  updateScore();$("status").textContent="已切换 Task 1 类别，保留已填写的评分和仍适用的观察项；事实问题列表已更新。";
 }
@@ -712,6 +712,7 @@ $("generate").addEventListener("click",generate);
 $("sample1").addEventListener("click",()=>sample("task1"));
 $("sample2").addEventListener("click",()=>sample("task2"));
 $("clear").addEventListener("click",()=>{
+ if(($("name").value.trim()||$("essay").value.trim()||$("result").value.trim())&&!window.confirm("确定要清空这位学生的批改内容吗？未复制或下载的报告将无法恢复。"))return;
  ["name","prompt","misspellings","overview","homework","result","essay"].forEach(k=>$(k).value="");$("completion").value="";$("reportStyle").value="concise";lastIssues=[];appliedIssues.clear();$("reviewBox").hidden=true;$("issueCount").textContent="—";updateEssayStats();
  $("spelling").value="";$("grammar").value="";$("errors").textContent="";clearFactRecord();$("task").value="task1";$("task1Mode").value="";
  render();$("status").textContent="已清空，不会自动保存学生数据";
