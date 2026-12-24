@@ -308,6 +308,9 @@ function onSubtypeChange(){
  for(const btn of document.querySelectorAll(".chip"))if(picked.has(btn.dataset.id))btn.setAttribute("aria-pressed","true");
  updateScore();$("status").textContent="已切换 Task 1 类别，保留已填写的评分和仍适用的观察项；事实问题列表已更新。";
 }
+
+// Static chart task accuracy: largest proportion does not necessarily mean a majority (>50%).
+BANK.task1.T.bad.push(["最大值与 majority 混淆","将不足50%的最大占比写为 majority，误把单项最高值理解为超过一半","核对百分比：largest share 表示最大占比，majority 通常应超过50%","static"]);
 const KEYS=["T","C","L","G"],SELECTED={};
 const countText={lt:"少于5次（<5）",eq:"恰好5次（=5）",gt:"多于5次（>5）"};
 const scores=["",...Array.from({length:18},(_,i)=>(i+2)/2).filter(n=>n<=9).map(n=>n.toFixed(1))];
@@ -367,7 +370,10 @@ const TYPO={
  improove:"improve",addedd:"added",saturatted:"saturated",
  contribte:"contribute",contributting:"contributing",langauge:"language",
  knowlege:"knowledge",arguement:"argument",becouse:"because",wichh:"which",
- comparision:"comparison",probaly:"probably",existance:"existence"
+ comparision:"comparison",probaly:"probably",existance:"existence",
+ soure:"source",largret:"largest",firetly:"firstly",dinnner:"dinner",suger:"sugar",
+ lauch:"lunch",contrase:"contrast",secand:"second",raghly:"roughly",addtion:"addition",
+ accouting:"accounting",accounters:"accounts",hights:"highest"
 };
 // A real word used incorrectly (for example "witch" when "which" is intended)
 // is intentionally not auto-flagged by this limited typo dictionary.
@@ -429,6 +435,20 @@ function analyseText(text){
    const dict={make:"makes",show:"shows",indicate:"indicates",suggest:"suggests",increase:"increases",decrease:"decreases",change:"changes",rise:"rises",fall:"falls",work:"works",cause:"causes",need:"needs",contribute:"contributes",argue:"argues",help:"helps",provide:"provides",present:"presents"};
    return [m[1]+" "+dict[m[2].toLowerCase()],"判断中心主语后，检查一般现在时的第三人称单数形式"];
  });
+
+ // Common IELTS chart grammar errors: keep these narrow to avoid blanket false positives.
+ find(/\b(two|three|four|five)\s+(pie chart|bar chart|line graph|table|figure|pie charts|bar charts|line graphs|tables|figures)\s+(illustrate|illustrates|show|shows|compare|compares)\b/gi,
+  "语法","图表主语的名词复数与谓语",m=>{
+    const noun=m[2].toLowerCase(),singular=!noun.endsWith("s"),verb=m[3].toLowerCase();
+    const fixNoun=singular?noun+"s":noun,fixVerb=({illustrates:"illustrate",shows:"show",compares:"compare"}[verb]||verb);
+    return singular||verb!==fixVerb?[m[1]+" "+fixNoun+" "+fixVerb,"数字后图表名词用复数，复数主语搭配原形谓语，例如 three pie charts illustrate"]:null;
+  });
+ find(/\b(snacks|emissions|meals|charts|graphs|figures|countries|students)\s+(accounts|ranks|shows|illustrates|represents|contributes|has|is)\b/gi,
+  "语法","复数主语与谓语一致",m=>{
+    const forms={accounts:"account",ranks:"rank",shows:"show",illustrates:"illustrate",represents:"represent",contributes:"contribute",has:"have",is:"are"};
+    return [m[1]+" "+forms[m[2].toLowerCase()],"一般陈述中复数主语搭配复数谓语形式，例如 snacks account for"];
+  });
+ find(/\branks?\s+the\s+first\b/gi,"搭配","rank first 搭配疑点",m=>[m[0].replace(/\s+the\s+first\b/i," first"),"通常说 rank first，不加 the"]);
  // Be-verb and quantifier agreement.
  find(/\b(he|she|it)\s+(are|were)\b/gi,"语法","be 动词与单数主语不一致",m=>[m[1]+" "+(m[2].toLowerCase()==="were"?"was":"is"),"普通陈述句中应匹配单数主语；特殊虚拟语气另行判断"]);
  find(/\b(they|we|you)\s+(is|was)\b/gi,"语法","be 动词与人称不一致",m=>[m[1]+" "+(m[2].toLowerCase()==="was"?"were":"are"),"核对主语人称及 be 动词"]);
