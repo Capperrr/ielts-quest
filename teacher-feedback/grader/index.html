@@ -585,55 +585,101 @@ function addError(){
  let remove=document.createElement("button");remove.className="btn";remove.type="button";remove.textContent="× 删除";remove.addEventListener("click",()=>row.remove());
  row.append(kind,wrong,right,why,remove);$("errors").append(row);return [wrong,right,why];
 }
+function cleanRemark(v){return String(v||"").trim().replace(/[。；;]+$/,"");}
+function joinRemarks(lines){return lines.map(cleanRemark).filter(Boolean).join("；");}
 function generateReport(){
- let name=$("name").value.trim();if(!name){$("name").focus();$("status").textContent="请先填写学生姓名";return null;}
- if($("task").value==="task1"&&!$("task1Mode").value){$("task1Mode").focus();$("status").textContent="请先选 Task 1 静态图或动态图。";return null;}
- if(!updateScore()){$("status").textContent="请先选择四项分数";return null;}
- if($("spelling").value==="gt"&&selected("L","good").some(item=>/几乎没有拼写错误|本篇拼写问题较少/.test(item[0]))){
-   $("status").textContent="拼写记录相互矛盾：勾选了拼写很少，但数量选择为多于5次。请先核对。";return null;
+ const name=$("name").value.trim();
+ if(!name){$("name").focus();$("status").textContent="请先填写学生姓名。";return null;}
+ const task=$("task").value,isTask1=task==="task1";
+ if(isTask1&&!$("task1Mode").value){$("task1Mode").focus();$("status").textContent="请选择动态图、静态图或地图／流程图。";return null;}
+ if(!updateScore()){$("status").textContent="请先选择四项分数。";return null;}
+ const spelling=$("spelling").value,grammar=$("grammar").value;
+ const lGood=selected("L","good").map(item=>item[0]);
+ if(spelling==="gt"&&lGood.some(t=>/几乎没有拼写错误|本篇拼写问题较少|拼写错误较少/.test(t))){
+  $("status").textContent="评价冲突：拼写错误多于5次，却勾选了拼写问题较少。请核对。";return null;
  }
- let task=$("task").value,scores=getScores(),s="【学生姓名】："+name+"\n【作文类型】："+(task==="task1"?"Task 1（小作文）":"Task 2（大作文）");
- if(task==="task1"){s+="\n【Task 1 分类】："+({dynamic:"动态图",static:"静态图",other:"地图／流程图"}[$("task1Mode").value]);if($("chartType").value)s+="\n【具体图表】："+$("chartType").value;}
- if($("prompt").value.trim())s+="\n【题目/图表】："+$("prompt").value.trim();
- if($("essay").value.trim())s+="\n【英文词数（本地估算）】："+words($("essay").value);
- s+="\n\n";
- KEYS.forEach((k,i)=>{
-  let label=k==="T"?(task==="task1"?"TA":"TR"):k==="C"?"CC":k==="L"?"LR":"GRA";
-  let text=[...selected(k,"good").map(x=>x[1]),...selected(k,"bad").map(x=>x[1])];
-  let custom=$("note-"+k).value.trim();if(custom)text.push(custom);
-  if(k==="L"&&$("spelling").value)text.push("拼写错误"+countText[$("spelling").value]);
-  if(k==="G"&&$("grammar").value)text.push("语法错误"+countText[$("grammar").value]);
-  s+=(i+1)+". "+label+"-"+scores[i].toFixed(1)+"\n"+(text.length?text.join("；")+"。":"尚未填写该项具体评语。")+"\n";
+ const scoreValues=getScores(),detailed=$("reportStyle").value==="detailed",limit=detailed?Infinity:2;
+ const criterionLabels={T:isTask1?"TA":"TR",C:"CC",L:"LR",G:"GRA"};
+ let output="【学生姓名】："+name+"\n【作文类型】："+(isTask1?"Task 1（小作文）":"Task 2（大作文）");
+ if(isTask1){
+  const subtype={dynamic:"动态图",static:"静态图",other:"地图／流程图"}[$("task1Mode").value];
+  output+="\n【Task 1 分类】："+subtype;
+  if($("chartType").value)output+="\n【具体图表】："+$("chartType").value;
+ }
+ if($("prompt").value.trim())output+="\n【题目／备注】："+$("prompt").value.trim();
+ if($("essay").value.trim())output+="\n【英文词数（本地估算）】："+words($("essay").value);
+ const completion={complete:"教师已确认全文完整",cropped:"截图可能截断，未能确认全文",unfinished:"教师已确认作文未完成"}[$("completion").value];
+ if(completion)output+="\n【文本完整性】："+completion;
+ output+="\n\n【四项评分及评语】\n";
+ let missing=0,omitted=0;
+ KEYS.forEach((key,i)=>{
+  const allPos=selected(key,"good").map(item=>item[1]),allNeg=selected(key,"bad").map(item=>item[1]);
+  const positives=allPos.slice(0,limit),negatives=allNeg.slice(0,limit);
+  omitted+=(allPos.length-positives.length)+(allNeg.length-negatives.length);
+  const note=$("note-"+key).value.trim(),evidence=$("evidence-"+key).value.trim(),advice=$("advice-"+key).value.trim();
+  let comments=[];
+  if(detailed){
+   if(positives.length)comments.push("优势："+joinRemarks(positives)+"。");
+   if(negatives.length)comments.push("不足："+joinRemarks(negatives)+"。");
+   if(note)comments.push("补充评价："+note);
+   if(evidence)comments.push("原文证据："+evidence);
+   if(advice)comments.push("针对性建议："+advice);
+  }else{
+   if(positives.length)comments.push(joinRemarks(positives)+"。");
+   if(negatives.length)comments.push("但"+joinRemarks(negatives).replace(/^但/,"")+"。");
+   if(note)comments.push(note.replace(/[。]+$/,"")+"。");
+   if(evidence)comments.push("原文证据："+evidence.replace(/[。]+$/,"")+"。");
+   if(advice)comments.push("建议："+advice.replace(/[。]+$/,"")+"。");
+  }
+  if(!comments.length){comments.push("本项尚未记录具体观察，发送前需核对原文。");missing++;}
+  const quantity=key==="L"?spelling:key==="G"?grammar:"";
+  if(quantity)comments.push("错误数量记录："+(key==="L"?"拼写":"语法")+countText[quantity]+"。");
+  output+=(i+1)+". "+criterionLabels[key]+"-"+scoreValues[i].toFixed(1)+"\n"+comments.join(detailed?"\n":"")+"\n";
  });
- s+="\n【本篇得分】："+$("total").textContent+"\n";
- if(task==="task1"){
- const issue=$("factIssue").value,original=$("factStudent").value.trim(),verified=$("factVerified").value.trim(),status=$("factStatus").value;
- if(issue||original||verified){
-  s+="\n【图表事实核对（TA）】：\n";
-  if(issue)s+="问题类别："+issue+"；核对状态："+status+"\n";
-  if(original)s+="学生原文："+original+"\n";
-  if(verified)s+="原图核实："+verified+"\n";
+ output+="\n【本篇得分】："+$("total").textContent+"\n";
+ if(isTask1){
+  const issue=$("factIssue").value,student=$("factStudent").value.trim(),verified=$("factVerified").value.trim(),status=$("factStatus").value;
+  if(issue||student||verified){
+   output+="\n【图表事实核对（TA）】：\n核对状态："+status+"\n";
+   if(issue)output+="问题类型："+issue+"\n";
+   if(student)output+="学生原文："+student+"\n";
+   if(verified)output+=(status==="待核对"?"拟核对信息：":"已核实信息：")+verified+"\n";
+  }
  }
-}
- if($("overview").value.trim())s+="\n【整体评价】："+$("overview").value.trim()+"\n";
- if($("misspellings").value.trim())s+="\n【本篇实际拼写错误】：\n"+$("misspellings").value.trim()+"\n";
- let errors=[...$("errors").children].map(row=>{
- const kind=row.querySelector(".error-kind");
- return {kind:kind?kind.value:"语法",parts:[...row.querySelectorAll("input")].map(x=>x.value.trim())};
- }).filter(x=>x.parts.some(Boolean));
- if(errors.length){
-  s+="\n【典型问题及订正】：\n";
-  errors.forEach((entry,i)=>{const e=entry.parts;s+=(i+1)+". ["+entry.kind+"] "+(e[0]?"原句："+e[0]:"")+(e[1]?"；订正："+e[1]:"")+(e[2]?"；说明："+e[2]:"")+"\n";});
+ const overview=$("overview").value.trim();
+ if(overview)output+="\n【整体评价】："+overview+"\n";
+ const misspellings=$("misspellings").value.trim();
+ if(misspellings)output+="\n【实际拼写错误】：\n"+misspellings+"\n";
+ const corrections=[...$("errors").children].map(row=>{
+  const kind=row.querySelector(".error-kind");
+  return {kind:kind?kind.value:"语法",parts:[...row.querySelectorAll("input")].map(el=>el.value.trim())};
+ }).filter(item=>item.parts.some(Boolean));
+ if(corrections.length){
+  output+="\n【具体问题及订正】：\n";
+  corrections.forEach((item,i)=>{
+   const [original,corrected,explain]=item.parts;
+   output+=(i+1)+". ["+item.kind+"]"+(original?" 原句："+original:"")+(corrected?"；订正："+corrected:"")+(explain?"；说明："+explain:"")+"\n";
+  });
  }
- let homework=$("homework").value.trim();
- let advice=KEYS.flatMap(k=>selected(k,"bad").map(row=>row[2])).filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,4);
- if(homework)s+="\n【提升方法与作业】：\n"+homework;
- else if(advice.length)s+="\n【提升方法与作业】：\n"+advice.map((x,i)=>(i+1)+". "+x).join("\n");
- return s.trim();
+ const homework=$("homework").value.trim();
+ if(homework)output+="\n【提升方法与作业】：\n"+homework+"\n";
+ else{
+  const actions=KEYS.flatMap(key=>selected(key,"bad").map(item=>item[2]))
+   .filter((v,i,arr)=>v&&arr.indexOf(v)===i).slice(0,3);
+  if(actions.length)output+="\n【提升方法与作业】：\n"+actions.map((v,i)=>(i+1)+". "+v).join("\n")+"\n";
+ }
+ const notes=[];
+ if(missing)notes.push("有"+missing+"项未填写具体观察");
+ if(omitted)notes.push("简评省略了"+omitted+"条次要勾选项，切换详细版可查看");
+ if($("completion").value==="cropped")notes.push("截图可能截断，请先核实完整作文");
+ if($("completion").value==="unfinished")notes.push("作文未完成，需重点复核TA/TR");
+ if(isTask1&&$("factIssue").value&&$("factStatus").value==="待核对")notes.push("图表事实尚未核实");
+ $("status").textContent=notes.length?"报告已生成；注意："+notes.join("；")+"。":"批改报告已生成，可编辑并复制。";
+ return output.trim();
 }
 function generate(){
  let report=generateReport();if(!report)return;
- $("result").value=report;$("printout").textContent=report;$("status").textContent="批改报告已生成，可编辑并复制";
+ $("result").value=report;$("printout").textContent=report;
 }
 function press(id){let b=document.querySelector('[data-id="'+id+'"]');if(b)b.setAttribute("aria-pressed","true");}
 function clearFactRecord(){["factIssue","factStudent","factVerified"].forEach(id=>$(id).value="");$("factStatus").value="待核对";}
