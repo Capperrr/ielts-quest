@@ -132,6 +132,14 @@ select{color-scheme:light}
 .mode-guide strong{font-size:12px;color:#15796e}.mode-guide span{font-size:12px;line-height:1.55}
 #task1Mode{background:#f0fbf7;color:#135f58;font-weight:800;border-color:#85c7bb}
 [hidden]{display:none!important}
+
+.rubric-guidance{padding:11px 13px;background:#f3f8f9;border-left:3px solid #5aa9a0;color:#586e7a;font-size:12px;margin:17px 0 2px;line-height:1.7}
+.report-controls{background:#f5f9fa;border:1px solid #dbe7ea;border-radius:9px;padding:15px;margin:18px 0 5px}
+.report-controls .field{max-width:540px}.report-controls .hint{margin:8px 0 0}
+.criterion textarea[id^="evidence-"]{background:#f5fbfa;border-color:#a8d1ca}
+.criterion textarea[id^="advice-"]{background:#fbfcfd}
+#completion{background:#f9fbfc}
+@media(max-width:580px){.rubric-guidance{font-size:11px}.report-controls{padding:12px}}
 </style>
 </head>
 <body><main class="wrap">
@@ -143,6 +151,7 @@ select{color-scheme:light}
 <label class="field"><span>作文类型</span><select id="task"><option value="task1">Task 1 · 小作文</option><option value="task2">Task 2 · 大作文</option></select></label>
 <label class="field" id="task1ModeField"><span>Task 1 图表分类（必选）</span><select id="task1Mode"><option value="">请选择图表分类</option><option value="dynamic">动态图 · 跨时间变化</option><option value="static">静态图 · 单时间点比较</option><option value="other">地图 / 流程图 · 其他任务</option></select></label>
 <label class="field" id="chartTypeField"><span>具体图表形式</span><select id="chartType"><option value="">请先选图表分类</option></select></label>
+<label class="field"><span>作文完整性（教师确认）</span><select id="completion"><option value="">未确认 / 不显示</option><option value="complete">已确认全文完整</option><option value="cropped">截图可能截断 / 未显示全文</option><option value="unfinished">已确认作文没有写完</option></select></label>
 <label class="field full"><span>题目及备注（选填）</span><textarea id="prompt" rows="2" placeholder="动态图 / 静态图 / 地图 / 流程图，或 Task 2 题目"></textarea></label>
 </div><div class="mode-guide" id="modeGuide"><strong>分类不同，批改重点不同</strong><span id="modeGuideText">动态图主要看趋势、变化幅度、峰值、时间；静态图主要看最值、相似值、倍数、类别分组。</span></div><p class="hint">评分仍由教师判断；下方的本地规则初筛仅提供初步语言检查，不能替代人工阅卷。</p></section>
 <section class="panel auto-check-panel" id="local-review">
@@ -163,12 +172,12 @@ select{color-scheme:light}
 </div>
 </section>
 <section class="panel"><h2><span class="number">03</span>评分标准与表现记录</h2><p class="hint">Task 1 使用 TA、Task 2 使用 TR。新增数据事实核对、词性与拼写区分、时态与主谓一致等细分评价；仅勾选真实出现的问题。</p>
-<div class="crit-grid" id="criteria"></div><div class="fact-box" id="task1Facts">
+<div class="crit-grid" id="criteria"></div><p class="rubric-guidance">建议每项只选最有代表性的 1–2 项优势和不足，并填写这名学生真实出现的原句、数据或比较。空泛评价不应替代具体证据。</p><div class="fact-box" id="task1Facts">
 <div class="fact-title">Task 1 · 图表事实核对 <span>仅由教师依据原图填写</span></div>
 <p class="hint">描述排名、数值、年份或峰值是否准确，属于 TA。不要把事实问题当作拼写或语法错误。</p>
 <div class="grid">
 <label class="field"><span>事实问题类型</span><select id="factIssue"><option value="">无 / 未核查</option><option>国家排名／最值不符</option><option>起止数值／变化幅度错误</option><option>峰值年份／时间范围错误</option><option>趋势方向错误</option><option>单位与数值对应错误</option><option>Overview 与主体描述矛盾</option><option>缺少必要数据支撑</option></select></label>
-<label class="field"><span>核对状态</span><select id="factStatus"><option value="已与原图核对">已与原图核对</option><option value="待核对">待核对，不作定论</option></select></label>
+<label class="field"><span>核对状态</span><select id="factStatus"><option value="待核对">待核对，不作定论</option><option value="已与原图核对">已与原图核对</option></select></label>
 <label class="field"><span>学生原文的事实描述</span><textarea id="factStudent" rows="2" placeholder="摘录本篇作文中真实出现的排名／数据问题"></textarea></label>
 <label class="field"><span>原图核实后的正确信息</span><textarea id="factVerified" rows="2" placeholder="仅在核实图表后填写；未核实时留空"></textarea></label>
 </div></div></section>
@@ -181,9 +190,9 @@ select{color-scheme:light}
 <textarea id="misspellings" rows="3" placeholder="请填写本名学生真实出现的拼写：例如 错词 → 正确拼写；一行一组"></textarea>
 <p class="group-title">具体错句与错误类型（可选）</p><p class="hint">原句需来自当前学生作文。请区分拼写与词义选用错误；数据事实错误属于 TA。</p>
 <div id="errors"></div><button type="button" class="btn" id="add">＋ 增加一条错句</button>
-<p class="group-title">整体评价 / 特别观察（可选）</p><textarea id="overview" rows="3" placeholder="例如：主要趋势抓取得不错，但同组数据仍可增加对比。"></textarea>
+<p class="group-title">整体评价 / 特别观察（可选）</p><p class="hint">建议概括最明显的优势、主要问题和下一阶段的训练重点；留空时不会编造学生表现。</p><textarea id="overview" rows="3" placeholder="例如：主要趋势抓取得不错，但同组数据仍可增加对比。"></textarea>
 <p class="group-title">课后任务（不填则使用已选不足匹配建议）</p><textarea id="homework" rows="3" placeholder="例如：范文学习 + 重写主体段1 + 复盘错句"></textarea>
-<div class="actions"><button class="btn primary" id="generate" type="button">✦ 生成批改报告</button><button class="btn" id="sample1" type="button">▶ Task 1 示例</button><button class="btn" id="sample2" type="button">▶ Task 2 示例</button><button class="btn" id="clear" type="button">↺ 清空</button></div>
+<div class="report-controls"><label class="field"><span>报告输出形式</span><select id="reportStyle"><option value="concise">教师简评（推荐）</option><option value="detailed">详细诊断（列出全部勾选项）</option></select></label><p class="hint">简评每项最多展示前两条优点和不足；详细版保留全部选择。原文证据和教师建议都会保留。</p></div><div class="actions"><button class="btn primary" id="generate" type="button">生成教师批改报告</button><button class="btn" id="sample1" type="button">▶ Task 1 示例</button><button class="btn" id="sample2" type="button">▶ Task 2 示例</button><button class="btn" id="clear" type="button">↺ 清空</button></div>
 </section></div>
 <section class="panel output"><h2><span class="number">05</span>批改报告预览</h2>
 <div class="scoreboard"><div><small>本篇作文 · 四项等权评分</small><strong id="total">—</strong><div class="score-note">教学模式 · 0.5 分档向下保留</div></div><div class="scoreparts" id="parts">TA — · CC — · LR — · GRA —</div></div>
@@ -323,8 +332,13 @@ function render(){
     button.addEventListener("click",()=>button.setAttribute("aria-pressed",button.getAttribute("aria-pressed")==="true"?"false":"true"));chips.append(button);
    });box.append(chips);
   }
-  let caption=document.createElement("div");caption.className="group-title";caption.textContent="自定义评论（选填）";box.append(caption);
-  let area=document.createElement("textarea");area.id="note-"+k;area.rows=2;area.placeholder="例如：具体的一处表现或需要改进的问题";box.append(area);
+  let caption=document.createElement("div");caption.className="group-title";caption.textContent="教师补充评价（选填）";box.append(caption);
+  let area=document.createElement("textarea");area.id="note-"+k;area.rows=2;area.placeholder="例如：准确识别三张饼图的最值，但添加糖主体段缺少42%的具体数值";box.append(area);
+  const fieldTitles={T:"对应原文数据／题目回应证据",C:"分段衔接的原文证据",L:"词汇或搭配的原文例子",G:"语法结构的原文例子"};
+  const evidenceTitle=document.createElement("div");evidenceTitle.className="group-title";evidenceTitle.textContent=fieldTitles[k]+"（可选）";box.append(evidenceTitle);
+  const evidence=document.createElement("textarea");evidence.id="evidence-"+k;evidence.rows=2;evidence.placeholder="粘贴该学生真实原句，或准确记录他／她写出的数据和比较";box.append(evidence);
+  const adviceTitle=document.createElement("div");adviceTitle.className="group-title";adviceTitle.textContent="针对该项的提升建议（可选）";box.append(adviceTitle);
+  const advice=document.createElement("textarea");advice.id="advice-"+k;advice.rows=2;advice.placeholder="针对这名学生的实际问题，写一条具体可操作的改进建议";box.append(advice);
   root.append(box);
  });
  updateScore();toggleFactBox();$("result").value="";$("printout").textContent="";
@@ -622,7 +636,7 @@ function generate(){
  $("result").value=report;$("printout").textContent=report;$("status").textContent="批改报告已生成，可编辑并复制";
 }
 function press(id){let b=document.querySelector('[data-id="'+id+'"]');if(b)b.setAttribute("aria-pressed","true");}
-function clearFactRecord(){["factIssue","factStudent","factVerified"].forEach(id=>$(id).value="");$("factStatus").value="已与原图核对";}
+function clearFactRecord(){["factIssue","factStudent","factVerified"].forEach(id=>$(id).value="");$("factStatus").value="待核对";}
 function sample(kind){clearFactRecord();
  $("task").value=kind;$("task1Mode").value=kind==="task1"?"dynamic":"";render();$("name").value="示例学生";$("prompt").value=kind==="task1"?"动态图 · 时间变化对比":"观点类 · 让步反驳";
  $("misspellings").value="";$("errors").textContent="";$("spelling").value="lt";$("grammar").value="lt";
@@ -630,14 +644,14 @@ function sample(kind){clearFactRecord();
   ["T","C","L","G"].forEach(k=>$("score-"+k).value="6.0");
   ["T:good:0","T:good:1","T:bad:0","C:good:0","C:good:1","C:bad:0","L:good:0","L:good:1","G:good:0"].forEach(press);
   $("overview").value="能够抓住核心变化趋势，但部分数据比较关系需要进一步理清。";
-  $("homework").value="补充相似数值的对比；检查名词词性、主谓搭配和标点空格。";
+  $("homework").value="核对转折年份和变化幅度，补充两组关键年份的直接比较；订正主谓一致及标点问题。";
  }else{
   $("score-T").value="6.0";$("score-C").value="6.0";$("score-L").value="5.0";$("score-G").value="5.0";$("spelling").value="gt";$("grammar").value="gt";
   ["T:good:0","T:good:1","T:bad:0","C:good:0","C:good:1","L:good:0","L:good:1","G:good:0","G:bad:0"].forEach(press);
   $("overview").value="立场和文章结构基本清楚，但需要加强观点与解释之间的推理衔接。";
   $("homework").value="重写一个主体段的论证链；复习情态动词后动词原形；订正本次实际错词。";
  }
- $("note-T").value="";$("note-C").value="";$("note-L").value="";$("note-G").value="";
+ $("completion").value="";$("reportStyle").value="concise";["T","C","L","G"].forEach(k=>{$("note-"+k).value="";$("evidence-"+k).value="";$("advice-"+k).value="";});
  updateScore();generate();
  $("status").textContent="演示已填入：错词与错句留空，需根据学生真实作文填写。";
 }
@@ -652,7 +666,7 @@ $("generate").addEventListener("click",generate);
 $("sample1").addEventListener("click",()=>sample("task1"));
 $("sample2").addEventListener("click",()=>sample("task2"));
 $("clear").addEventListener("click",()=>{
- ["name","prompt","misspellings","overview","homework","result","essay"].forEach(k=>$(k).value="");lastIssues=[];appliedIssues.clear();$("reviewBox").hidden=true;$("issueCount").textContent="—";updateEssayStats();
+ ["name","prompt","misspellings","overview","homework","result","essay"].forEach(k=>$(k).value="");$("completion").value="";$("reportStyle").value="concise";lastIssues=[];appliedIssues.clear();$("reviewBox").hidden=true;$("issueCount").textContent="—";updateEssayStats();
  $("spelling").value="";$("grammar").value="";$("errors").textContent="";clearFactRecord();$("task").value="task1";$("task1Mode").value="";
  render();$("status").textContent="已清空，不会自动保存学生数据";
 });
